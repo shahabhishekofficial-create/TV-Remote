@@ -1,0 +1,58 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Bravia Remote</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#0f1115;color:#eee;font-family:system-ui,sans-serif;display:flex;justify-content:center}
+#r{width:100%;max-width:380px;padding:12px 16px 30px}
+.row{display:flex;gap:10px;justify-content:center;margin:10px 0}
+button{flex:1;min-height:50px;border:0;border-radius:14px;background:#232733;color:#eee;font-size:18px}
+button:active{background:#3b4256;transform:scale(.96)}
+.pw{background:#1f9d55}.nf{background:#e50914}.gp{background:#d6366b}.sm{font-size:13px}
+.red{background:#d33}.grn{background:#2a9d4a}.yel{background:#e0b030}.blu{background:#3b7be0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:230px;margin:14px auto}
+.pad button{height:70px;border-radius:18px}.ok{background:#3b4256;border-radius:50%!important}
+.bar{display:flex;justify-content:space-between;align-items:center}
+#st{font-size:12px;color:#8a93a8;text-align:center;min-height:16px}
+#cfg{display:none;background:#181b22;padding:12px;border-radius:12px;margin-bottom:8px}
+#cfg input{width:100%;padding:10px;margin:5px 0;border-radius:8px;border:0;background:#232733;color:#eee;font-size:16px}
+</style></head><body><div id="r">
+<div class="bar"><b>Sony Bravia</b><button class="sm" style="flex:0;padding:0 14px;min-height:36px" onclick="cfgT()">⚙ Setup</button></div>
+<div id="cfg"><input id="ip" placeholder="TV IP e.g. 192.168.1.50" inputmode="decimal"><input id="psk" placeholder="Pre-Shared Key (e.g. 0000)">
+<button onclick="save()" class="pw">Save & Connect</button></div>
+<div id="st"></div>
+<div class="row"><button data-k="Input">⎆ Input</button><button data-k="Assistant|Mic">🎤</button><button data-k="Power" class="pw">⏻</button></div>
+<div class="row"><button data-k="Num1">1</button><button data-k="Num2">2</button><button data-k="Num3">3</button></div>
+<div class="row"><button data-k="Num4">4</button><button data-k="Num5">5</button><button data-k="Num6">6</button></div>
+<div class="row"><button data-k="Num7">7</button><button data-k="Num8">8</button><button data-k="Num9">9</button></div>
+<div class="row"><button data-k="Help|Display" class="sm">? Info</button><button data-k="Num0">0</button><button data-k="Teletext|SubTitle|Subtitle" class="sm">☰ Text</button></div>
+<div class="row"><button data-k="GooglePlay|GooglePlayStore" class="gp sm">Google Play</button><button data-k="Netflix" class="nf sm">NETFLIX</button></div>
+<div class="row"><button data-k="Red" class="red"></button><button data-k="Green" class="grn"></button><button data-k="Yellow" class="yel"></button><button data-k="Blue" class="blu"></button></div>
+<div class="row"><button data-k="Guide|EPG" class="sm">Guide</button><button data-k="ActionMenu|Options" class="sm">Action Menu</button><button data-k="Apps|ApplicationLauncher|AppsMenu" class="sm">Apps</button></div>
+<div class="pad"><button data-k="Return|Back" class="sm">⮌ Back</button><button data-k="Up">▲</button><button data-k="Home" class="sm">⌂ Home</button>
+<button data-k="Left">◀</button><button data-k="Confirm" class="ok">OK</button><button data-k="Right">▶</button>
+<button data-k="TV|TvInput|Tv" class="sm">TV</button><button data-k="Down">▼</button><button data-k="Mute" class="sm">🔇</button></div>
+<div class="row"><button data-k="VolumeUp" style="min-height:70px">Vol ＋</button><button data-k="ChannelUp" style="min-height:70px">Ch ＋</button></div>
+<div class="row"><button data-k="VolumeDown" style="min-height:70px">Vol －</button><button data-k="ChannelDown" style="min-height:70px">Ch －</button></div>
+<div class="row"><button data-k="Rewind">⏪</button><button data-k="Play">▶</button><button data-k="Pause">⏸</button><button data-k="Forward">⏩</button></div>
+</div>
+<script>
+const $=s=>document.getElementById(s),st=m=>$('st').textContent=m;
+let cfg=JSON.parse(localStorage.tv||'{"ip":"","psk":"0000"}'),codes=JSON.parse(localStorage.codes||'null');
+function cfgT(){$('cfg').style.display=$('cfg').style.display=='block'?'none':'block';$('ip').value=cfg.ip;$('psk').value=cfg.psk}
+async function save(){cfg={ip:$('ip').value.trim(),psk:$('psk').value.trim()};localStorage.tv=JSON.stringify(cfg);codes=null;$('cfg').style.display='none';await load()}
+async function api(p,b){const r=await fetch(`http://${cfg.ip}/sony/${p}`,{method:'POST',headers:{'X-Auth-PSK':cfg.psk,'Content-Type':'application/json'},body:JSON.stringify(b)});const t=await r.text();return JSON.parse(t)}
+async function load(){try{st('Connecting…');const r=await api('system',{method:'getRemoteControllerInfo',id:1,params:[],version:'1.0'});codes={};r.result[1].forEach(c=>codes[c.name]=c.value);localStorage.codes=JSON.stringify(codes);st('Connected ✓')}catch(e){st('Cannot reach TV: check IP, PSK, same Wi-Fi')}}
+async function power(){try{const s=await api('system',{method:'getPowerStatus',id:1,params:[],version:'1.0'});const on=s.result[0].status=='active';await api('system',{method:'setPowerStatus',id:1,params:[{status:!on}],version:'1.0'});st(on?'Standby':'Waking TV…')}catch(e){st('Power failed')}}
+async function send(k){
+ if(!cfg.ip){cfgT();return}
+ navigator.vibrate&&navigator.vibrate(15);
+ if(k=='Power')return power();
+ if(!codes)await load();if(!codes)return;
+ const n=k.split('|').find(x=>codes[x]);
+ if(!n){st('Not supported on this TV: '+k.split('|')[0]);return}
+ const x=`<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:X_SendIRCC xmlns:u="urn:schemas-sony-com:service:IRCC:1"><IRCCCode>${codes[n]}</IRCCCode></u:X_SendIRCC></s:Body></s:Envelope>`;
+ try{await fetch(`http://${cfg.ip}/sony/IRCC`,{method:'POST',headers:{'X-Auth-PSK':cfg.psk,'Content-Type':'text/xml; charset=UTF-8','SOAPACTION':'"urn:schemas-sony-com:service:IRCC:1#X_SendIRCC"'},body:x});st(n)}catch(e){st('Send failed')}}
+document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>send(b.dataset.k));
+if(!cfg.ip)cfgT();else load();
+</script></body></html>

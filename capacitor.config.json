@@ -1,0 +1,1 @@
+{"appId":"com.abhishek.braviaremote","appName":"Bravia Remote","webDir":"www","server":{"androidScheme":"http","cleartext":true},"plugins":{"CapacitorHttp":{"enabled":true}}}
